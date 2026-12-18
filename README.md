@@ -61,6 +61,13 @@ Set these in the Vercel project to enable the admin panel and API:
 
 The `api/` folder contains the serverless functions (login/logout/session, chapter CRUD, page upload with PNG to JPG + WebP conversion, and the public chapter endpoints). The admin panel at `/admin/` works against them. Without the environment variables the static site still deploys and works; the admin endpoints respond with a clear configuration error.
 
+### Admin login troubleshooting
+
+- `"Incorrect password. Please try again."` - the typed password does not match `ADMIN_PASSWORD`.
+- `"ADMIN_PASSWORD is not configured..."` - the variable is missing or the deployment predates adding it.
+- `"Login accepted, but your browser did not store the session cookie..."` - your browser is blocking cookies for the site (private window, strict privacy settings, or the page embedded in another site). Allow cookies and retry.
+- Quick check: open `/api/admin/session` directly - a working deployment returns `{"authenticated":false}` (or `true` while logged in).
+
 ## Manga page images
 
 No artwork ships with the repository - the pages you see are generated placeholders. Real pages can be added in two ways:

@@ -49,6 +49,6 @@ module.exports = async function handler(req, res) {
     return json(res, 500, { ok: false, error: e.message });
   }
 
-  res.setHeader("Set-Cookie", sessionCookie(token));
+  res.setHeader("Set-Cookie", sessionCookie(token, req));
   return json(res, 200, { ok: true });
 };

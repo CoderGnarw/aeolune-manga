@@ -54,7 +54,8 @@
     options = options || {};
     var opts = {
       method: options.method || "GET",
-      headers: {}
+      headers: {},
+      credentials: "same-origin"
     };
     if (options.body !== undefined) {
       opts.headers["Content-Type"] = "application/json";
@@ -65,9 +66,14 @@
         return {};
       }).then(function (data) {
         if (!res.ok) {
-          // Expired or missing session: fall back to the login view.
+          // Missing/expired session: return to the login view with a reason
+          // instead of silently bouncing.
           if (res.status === 401 && path.indexOf("/api/admin/") === 0 && path !== API.login) {
             showLogin();
+            setError(
+              el.loginError,
+              "Your session was rejected (401). If this happens right after logging in, cookies are blocked for this site. Allow cookies and try again."
+            );
           }
           var err = new Error(data.error || data.msg || "Request failed (" + res.status + ")");
           err.status = res.status;
@@ -114,9 +120,21 @@
 
       api(API.login, { method: "POST", body: { password: pw.value } })
         .then(function () {
-          submit.disabled = false;
-          submit.textContent = "Log in";
-          showDashboard();
+          // Re-verify: the login response carried the session cookie, so a
+          // follow-up request tells us whether the browser actually stored it.
+          return api(API.session).then(function (session) {
+            submit.disabled = false;
+            submit.textContent = "Log in";
+            if (session.authenticated) {
+              showDashboard();
+            } else {
+              setError(
+                el.loginError,
+                "Login accepted, but your browser did not store the session cookie. Cookies appear to be blocked (private window, strict privacy settings, or this page embedded in another site). Allow cookies for this site and try again."
+              );
+              pw.focus();
+            }
+          });
         })
         .catch(function (err) {
           submit.disabled = false;
