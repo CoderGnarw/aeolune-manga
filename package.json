@@ -1,0 +1,17 @@
+{
+  "name": "aeolune",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Aeolune - The Bronze Mage, a bilingual (EN/DE) static manga site with a serverless admin API.",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "npx serve ."
+  },
+  "dependencies": {
+    "@vercel/blob": "^0.27.0",
+    "sharp": "^0.33.5"
+  }
+}

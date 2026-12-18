@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aeolune Admin</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0a0806">
+  <meta name="color-scheme" content="dark">
+
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+
+  <script src="/assets/js/early.js"></script>
+  <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/inter-latin-400-normal.woff2" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/jetbrains-mono-latin-400-normal.woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/css/admin.css">
+  <script src="/assets/js/admin.js" defer></script>
+</head>
+<body class="admin-body">
+
+  <!-- ===================== Login view ===================== -->
+  <div class="admin-login" id="login-view">
+    <form class="login-card" id="login-form" novalidate>
+      <img class="login-card__logo" src="/assets/img/aeolune-emblem.png" alt="Aeolune emblem" width="92" height="92">
+      <h1 class="login-card__title">Admin</h1>
+      <p class="login-card__hint">Enter your password to manage the manga.</p>
+
+      <div class="field">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" autocomplete="current-password" required>
+      </div>
+
+      <p class="form-error" id="login-error" role="alert" hidden></p>
+
+      <button class="btn btn--primary btn--block" type="submit" id="login-submit">Log in</button>
+    </form>
+  </div>
+
+  <!-- ===================== Dashboard view ===================== -->
+  <div class="admin-app" id="dashboard-view" hidden>
+    <header class="admin-topbar">
+      <div class="topbar-inner">
+        <a class="topbar-brand" href="/" target="_blank" rel="noopener">
+          <img src="/assets/img/aeolune-emblem.png" alt="" width="34" height="34">
+          <span>Aeolune Admin</span>
+        </a>
+        <div class="topbar-actions">
+          <a class="topbar-link" href="/" target="_blank" rel="noopener">View site</a>
+          <button class="btn btn--ghost btn--sm" type="button" id="logout-btn">Log out</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="admin-main">
+      <section class="admin-section" aria-labelledby="chapters-heading">
+        <div class="section-head">
+          <h2 id="chapters-heading">Chapters</h2>
+          <button class="btn btn--primary btn--sm" type="button" id="new-chapter-btn">New chapter</button>
+        </div>
+
+        <p class="empty-state" id="chapters-empty" hidden>No chapters yet</p>
+        <ul class="chapter-list" id="chapter-list"></ul>
+      </section>
+
+      <!-- Chapter editor -->
+      <section class="admin-section editor" id="chapter-editor" hidden aria-labelledby="editor-title">
+        <h3 id="editor-title">New chapter</h3>
+
+        <form class="editor-form" id="chapter-form">
+          <div class="field">
+            <label for="f-lang">Language</label>
+            <select id="f-lang">
+              <option value="de">German DE</option>
+              <option value="en">English EN</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="f-title">Title *</label>
+            <input type="text" id="f-title" required maxlength="200">
+          </div>
+
+          <div class="field field--wide">
+            <label for="f-desc">Description</label>
+            <textarea id="f-desc" rows="3" maxlength="2000"></textarea>
+          </div>
+
+          <div class="field">
+            <label for="f-order">Display order</label>
+            <input type="number" id="f-order" min="0" step="1" value="1">
+          </div>
+
+          <div class="field field--check">
+            <label class="check-label">
+              <input type="checkbox" id="f-published">
+              <span>Published (visible on site)</span>
+            </label>
+          </div>
+
+          <div class="editor-actions">
+            <button class="btn btn--primary" type="submit" id="save-chapter-btn">Save</button>
+            <button class="btn btn--ghost" type="button" id="editor-cancel">Cancel</button>
+            <button class="btn btn--danger" type="button" id="editor-delete" hidden>Delete</button>
+          </div>
+        </form>
+
+        <p class="form-error" id="editor-error" role="alert" hidden></p>
+
+        <!-- Pages block (existing chapters only) -->
+        <div class="pages-block" id="pages-block" hidden>
+          <div class="section-head section-head--sub">
+            <h4>Pages <span class="count" id="pages-count"></span></h4>
+          </div>
+          <p class="hint">Upload page PNGs. They are converted to JPG + WebP automatically. Use the arrows to set the reading order, and mark double-page spreads.</p>
+
+          <div class="upload-row">
+            <label class="btn btn--primary btn--sm" for="page-files">Upload pages</label>
+            <input type="file" id="page-files" accept="image/png" multiple hidden>
+            <span class="upload-status" id="upload-status" aria-live="polite"></span>
+          </div>
+
+          <p class="form-error" id="pages-error" role="alert" hidden></p>
+
+          <ol class="page-list" id="page-list"></ol>
+          <p class="empty-state" id="pages-empty" hidden>No pages yet. Upload PNG files to get started.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+</body>
+</html>

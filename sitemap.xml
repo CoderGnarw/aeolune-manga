@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://aeolune.com/</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aeolune.com/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://aeolune.com/de/"/>
+  </url>
+  <url>
+    <loc>https://aeolune.com/de/</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aeolune.com/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://aeolune.com/de/"/>
+  </url>
+  <url>
+    <loc>https://aeolune.com/manga/</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aeolune.com/manga/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://aeolune.com/de/manga/"/>
+  </url>
+  <url>
+    <loc>https://aeolune.com/de/manga/</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aeolune.com/manga/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://aeolune.com/de/manga/"/>
+  </url>
+  <url>
+    <loc>https://aeolune.com/manga/read/</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aeolune.com/manga/read/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://aeolune.com/de/manga/read/"/>
+  </url>
+  <url>
+    <loc>https://aeolune.com/manga/read/2/</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aeolune.com/manga/read/2/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://aeolune.com/de/manga/read/2/"/>
+  </url>
+  <url>
+    <loc>https://aeolune.com/de/manga/read/</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aeolune.com/manga/read/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://aeolune.com/de/manga/read/"/>
+  </url>
+  <url>
+    <loc>https://aeolune.com/de/manga/read/2/</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aeolune.com/manga/read/2/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://aeolune.com/de/manga/read/2/"/>
+  </url>
+  <url>
+    <loc>https://aeolune.com/404.html</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.1</priority>
+  </url>
+</urlset>
