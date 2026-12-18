@@ -10,6 +10,14 @@
     window.matchMedia &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  // Set by initReveal; used when live chapter data swaps DOM nodes.
+  var revealObserver = null;
+  function observeReveal(el) {
+    if (!el) return;
+    if (revealObserver) revealObserver.observe(el);
+    else el.classList.add("is-visible");
+  }
+
   /* ------------------------------------------------------------------------
      Mobile navigation toggle
      ------------------------------------------------------------------------ */
@@ -79,6 +87,7 @@
     Array.prototype.forEach.call(els, function (el) {
       io.observe(el);
     });
+    revealObserver = io;
   }
 
   /* ------------------------------------------------------------------------
@@ -132,13 +141,29 @@
 
     var dataEl = document.getElementById("reader-data");
     var pages = [];
-    if (dataEl) {
-      try {
-        pages = JSON.parse(dataEl.textContent) || [];
-      } catch (e) {
-        pages = [];
+    var totalPages = 0;
+
+    // Re-parsed on every open so live chapter data that arrives after init
+    // (admin edits, uploads) is picked up. Empty data never clobbers.
+    function readPages() {
+      var next = [];
+      if (dataEl) {
+        try {
+          next = JSON.parse(dataEl.textContent) || [];
+        } catch (e) {
+          next = [];
+        }
       }
+      if (!next.length) return;
+      pages = next;
+      var lastLabel = pages[pages.length - 1].label || String(pages.length);
+      var totalMatch = /(\d+)(?:-(\d+))?$/.exec(String(lastLabel).trim());
+      totalPages = totalMatch
+        ? parseInt(totalMatch[2] || totalMatch[1], 10)
+        : pages.length;
     }
+
+    readPages();
     if (!pages.length) return;
 
     var stage = root.querySelector(".reader__stage");
@@ -175,11 +200,7 @@
 
     // The counter speaks in page numbers (spreads count as two pages),
     // e.g. "1 / 20", while navigation still moves one image at a time.
-    var lastLabel = pages[pages.length - 1].label || String(pages.length);
-    var totalMatch = /(\d+)(?:-(\d+))?$/.exec(String(lastLabel).trim());
-    var totalPages = totalMatch
-      ? parseInt(totalMatch[2] || totalMatch[1], 10)
-      : pages.length;
+    // totalPages is maintained by readPages().
 
     function currentPageNumber() {
       var label = (pages[index] && pages[index].label) || String(index + 1);
@@ -351,6 +372,9 @@
     }
 
     function open(i) {
+      // Pick up live page data that arrived since init.
+      readPages();
+      if (!pages.length) return;
       if (isOpen) {
         goTo(clamp(i), clamp(i) >= index ? 1 : -1);
         return;
@@ -456,15 +480,14 @@
       }
     );
 
-    Array.prototype.forEach.call(
-      document.querySelectorAll("[data-page-index]"),
-      function (el) {
-        el.addEventListener("click", function () {
-          var i = parseInt(el.getAttribute("data-page-index"), 10) || 0;
-          open(i);
-        });
-      }
-    );
+    // Delegated, so gallery tiles rebuilt by live chapter data keep working.
+    document.addEventListener("click", function (e) {
+      var t = e.target;
+      var tile = t && t.closest ? t.closest("[data-page-index]") : null;
+      if (!tile) return;
+      var i = parseInt(tile.getAttribute("data-page-index"), 10) || 0;
+      open(i);
+    });
 
     if (btnPrev)
       btnPrev.addEventListener("click", function () {
@@ -511,18 +534,286 @@
   /* ------------------------------------------------------------------------
      Broken image fallback for page tiles (placeholders must always render)
      ------------------------------------------------------------------------ */
+  function bindTileImage(img) {
+    var mark = function () {
+      var tile = img.closest(".page-tile");
+      if (tile) tile.classList.add("is-broken");
+    };
+    img.addEventListener("error", mark);
+    if (img.complete && img.naturalWidth === 0) mark();
+  }
+
   function initTileImages() {
     Array.prototype.forEach.call(
       document.querySelectorAll(".page-tile img"),
-      function (img) {
-        var mark = function () {
-          var tile = img.closest(".page-tile");
-          if (tile) tile.classList.add("is-broken");
-        };
-        img.addEventListener("error", mark);
-        if (img.complete && img.naturalWidth === 0) mark();
-      }
+      bindTileImage
     );
+  }
+
+  /* ------------------------------------------------------------------------
+     Live chapter data: the public pages fetch /api/chapters so admin edits
+     (title, description, publish state, uploaded pages) show up on the site.
+     Everything degrades to the static markup when the API is unreachable.
+     ------------------------------------------------------------------------ */
+  // Visual page numbers walk the chapter: a single image consumes one
+  // number, a spread consumes two (01, 02-03, 04 ...), matching the
+  // static placeholder labels.
+  function buildLabels(pages) {
+    var next = 1;
+    function pad(x) {
+      return x < 10 ? "0" + x : String(x);
+    }
+    return pages.map(function (p) {
+      var start = next;
+      if (p.spread) {
+        next = start + 2;
+        return pad(start) + "-" + pad(start + 1);
+      }
+      next = start + 1;
+      return pad(start);
+    });
+  }
+
+  function totalPagesOf(labels) {
+    if (!labels.length) return 0;
+    var m = /(\d+)(?:-(\d+))?$/.exec(String(labels[labels.length - 1]).trim());
+    return m ? parseInt(m[2] || m[1], 10) : labels.length;
+  }
+
+  function setCard(card, ch, readBase, soonText) {
+    var label = card.querySelector(".chapter-card__label");
+    var target = card;
+    var isLink = card.tagName === "A";
+
+    if (ch && !isLink) {
+      var a = document.createElement("a");
+      a.className = card.className.replace(
+        "chapter-card--soon",
+        "chapter-card--live"
+      );
+      while (card.firstChild) a.appendChild(card.firstChild);
+      card.parentNode.replaceChild(a, card);
+      target = a;
+      observeReveal(a);
+    } else if (!ch && isLink) {
+      var d = document.createElement("div");
+      d.className = card.className.replace(
+        "chapter-card--live",
+        "chapter-card--soon"
+      );
+      while (card.firstChild) d.appendChild(card.firstChild);
+      card.parentNode.replaceChild(d, card);
+      target = d;
+      observeReveal(d);
+    } else if (ch) {
+      target.className = card.className.replace(
+        "chapter-card--soon",
+        "chapter-card--live"
+      );
+    } else {
+      target.className = card.className.replace(
+        "chapter-card--live",
+        "chapter-card--soon"
+      );
+    }
+
+    if (ch) {
+      target.setAttribute(
+        "href",
+        ch.order > 1 ? readBase + ch.order + "/" : readBase
+      );
+      target.setAttribute("aria-label", ch.title || "");
+      if (label) label.textContent = ch.title || "";
+    } else {
+      target.removeAttribute("href");
+      target.removeAttribute("aria-label");
+      if (label) label.textContent = soonText;
+    }
+  }
+
+  function applyGrid(chapters, readBase, soonText) {
+    var grid = document.querySelector(".chapter-grid");
+    if (!grid) return;
+    var cards = Array.prototype.slice.call(grid.children);
+    cards.forEach(function (card, i) {
+      var order = i + 1;
+      var ch = null;
+      for (var k = 0; k < chapters.length; k++) {
+        if ((chapters[k].order || 0) === order) {
+          ch = chapters[k];
+          break;
+        }
+      }
+      setCard(card, ch, readBase, soonText);
+    });
+  }
+
+  function applyChapter(ch) {
+    var lang = document.body.getAttribute("data-lang") || "en";
+    var title = ch.title || "";
+    var short =
+      title.indexOf(": ") >= 0 ? title.slice(title.indexOf(": ") + 2) : title;
+
+    var heroTitle = document.querySelector(".hero-title");
+    if (heroTitle && title) heroTitle.textContent = title;
+
+    var readerTitle = document.querySelector(".reader__title");
+    if (readerTitle && short) readerTitle.textContent = short;
+
+    var lead = document.querySelector(".chapter-hero .lead");
+    if (lead) {
+      if (ch.description) {
+        lead.textContent = ch.description;
+        lead.hidden = false;
+      } else {
+        lead.textContent = "";
+        lead.hidden = true;
+      }
+    }
+
+    // Subtitle badge follows the title ("... - The Legend" -> "The Legend").
+    var badges = document.querySelectorAll(".badges li");
+    if (badges.length >= 3 && short.indexOf(" - ") >= 0) {
+      badges[2].textContent = short.slice(short.lastIndexOf(" - ") + 3);
+    }
+
+    var pages = (ch.pages || [])
+      .filter(function (p) {
+        return !!p.src;
+      })
+      .sort(function (a, b) {
+        return (a.order || 0) - (b.order || 0);
+      });
+    if (!pages.length) return; // No uploads yet: keep the static gallery.
+
+    var labels = buildLabels(pages);
+
+    if (badges.length >= 2) {
+      var total = totalPagesOf(labels);
+      if (total) {
+        badges[1].textContent =
+          total + (lang === "de" ? " Seiten" : " pages");
+      }
+    }
+
+    var brand = short;
+    var eyebrow = document.querySelector(".chapter-hero .eyebrow");
+    if (eyebrow && eyebrow.textContent.trim()) {
+      brand = eyebrow.textContent.trim();
+    }
+
+    var data = pages.map(function (p, i) {
+      return { src: p.src, label: labels[i], spread: !!p.spread };
+    });
+
+    var dataEl = document.getElementById("reader-data");
+    if (dataEl) dataEl.textContent = JSON.stringify(data);
+
+    var grid = document.querySelector(".pages-grid");
+    if (grid) {
+      while (grid.firstChild) grid.removeChild(grid.firstChild);
+      data.forEach(function (pg, i) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "page-tile" + (pg.spread ? " page-tile--spread" : "");
+        btn.setAttribute("data-page-index", String(i));
+        var alt = brand + " page " + pg.label;
+        btn.setAttribute("aria-label", alt);
+
+        var img = document.createElement("img");
+        img.src = pg.src;
+        img.alt = alt;
+        img.setAttribute("loading", "lazy");
+        img.width = 800;
+        img.height = 1131;
+        bindTileImage(img);
+
+        var fb = document.createElement("span");
+        fb.className = "page-tile__fallback";
+        fb.textContent = pg.label;
+        var num = document.createElement("span");
+        num.className = "page-tile__num";
+        num.textContent = pg.label;
+
+        btn.appendChild(img);
+        btn.appendChild(fb);
+        btn.appendChild(num);
+        grid.appendChild(btn);
+      });
+    }
+  }
+
+  function showChapterUnavailable() {
+    var hero = document.querySelector(".chapter-hero");
+    var pagesSec = document.getElementById("pages");
+    var note = document.getElementById("chapter-unavailable");
+    if (hero) hero.hidden = true;
+    if (pagesSec) pagesSec.hidden = true;
+    if (note) note.hidden = false;
+  }
+
+  function initLive() {
+    var mode = document.body.getAttribute("data-live");
+    if (!mode || typeof fetch !== "function") return;
+
+    if (mode === "grid") {
+      var readBase =
+        document.body.getAttribute("data-read-base") || "/manga/read/";
+      var soonCard = document.querySelector(
+        ".chapter-card--soon .chapter-card__label"
+      );
+      var soonText = soonCard ? soonCard.textContent.trim() : "coming soon.";
+      var lang = document.body.getAttribute("data-lang");
+      fetch("/api/chapters", { cache: "no-store" })
+        .then(function (res) {
+          return res.ok ? res.json() : null;
+        })
+        .then(function (data) {
+          if (data && data.ok && Array.isArray(data.chapters)) {
+            var list = data.chapters.filter(function (c) {
+              return !lang || c.lang === lang;
+            });
+            applyGrid(list, readBase, soonText);
+          }
+        })
+        .catch(function () {});
+      return;
+    }
+
+    if (mode === "chapter") {
+      var id = document.body.getAttribute("data-chapter-id");
+      if (!id) return;
+      fetch("/api/chapters/" + encodeURIComponent(id), { cache: "no-store" })
+        .then(function (res) {
+          if (res.status === 404) {
+            return res.json().then(
+              function (data) {
+                return {
+                  unavailable: !!(data && data.code === "chapter_unavailable")
+                };
+              },
+              function () {
+                return {};
+              }
+            );
+          }
+          if (!res.ok) return {};
+          return res.json().then(function (data) {
+            return { data: data };
+          });
+        })
+        .then(function (r) {
+          r = r || {};
+          if (r.unavailable) {
+            showChapterUnavailable();
+            return;
+          }
+          if (r.data && r.data.ok && r.data.chapter) {
+            applyChapter(r.data.chapter);
+          }
+        })
+        .catch(function () {});
+    }
   }
 
   function init() {
@@ -532,6 +823,7 @@
     initReader();
     initYear();
     initTileImages();
+    initLive();
   }
 
   if (document.readyState === "loading") {

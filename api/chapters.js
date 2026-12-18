@@ -21,7 +21,8 @@ module.exports = async function handler(req, res) {
       })
       .map(publicChapter);
 
-    res.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300");
+    // json() sends Cache-Control: no-store - admin edits show up on the
+    // next page load, no CDN staleness. The dataset is tiny.
     return json(res, 200, { ok: true, chapters: published });
   } catch (e) {
     return json(res, 500, { ok: false, error: e.message || "Server error" });

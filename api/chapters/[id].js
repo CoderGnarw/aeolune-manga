@@ -21,10 +21,15 @@ module.exports = async function handler(req, res) {
       return c.id === id && c.published;
     });
     if (!chapter) {
-      return json(res, 404, { ok: false, error: "Chapter not found" });
+      // code lets the site show the "not available" state (vs. a dead API).
+      return json(res, 404, {
+        ok: false,
+        error: "Chapter not found",
+        code: "chapter_unavailable"
+      });
     }
 
-    res.setHeader("Cache-Control", "public, s-maxage=60, stale-while-revalidate=300");
+    // no-store (see api/chapters.js): fresh data on every page load.
     return json(res, 200, { ok: true, chapter: publicChapter(chapter) });
   } catch (e) {
     return json(res, 500, { ok: false, error: e.message || "Server error" });

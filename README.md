@@ -68,6 +68,15 @@ The `api/` folder contains the serverless functions (login/logout/session, chapt
 - `"Login accepted, but your browser did not store the session cookie..."` - your browser is blocking cookies for the site (private window, strict privacy settings, or the page embedded in another site). Allow cookies and retry.
 - Quick check: open `/api/admin/session` directly - a working deployment returns `{"authenticated":false}` (or `true` while logged in).
 
+### Admin edits go live on the site
+
+The public pages fetch `/api/chapters` on load (the API is `no-store`, so results are always fresh):
+
+- **Chapter selection** (`/manga/`, `/de/manga/`): published chapters of that language fill the 25-card grid in order - title, link, and "coming soon." states all follow the admin data. Cards 1 and 2 link to the existing reader pages; higher orders link to `/manga/read/N/` (create that page when you publish chapter N).
+- **Reader pages** (`/manga/read/`, `/manga/read/2/`, DE variants): title, lead, reader title, badges (page count counts spreads as two pages) and - once you upload pages - the gallery tiles and the reader itself all come from the stored chapter.
+- **Unpublished chapter**: the reader page shows a "not available" notice instead of the hero.
+- No uploads yet? The placeholder gallery stays as-is. If the API is unreachable, the static markup simply remains.
+
 ## Manga page images
 
 No artwork ships with the repository - the pages you see are generated placeholders. Real pages can be added in two ways:
