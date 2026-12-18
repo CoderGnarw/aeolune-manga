@@ -55,7 +55,7 @@ Set these in the Vercel project to enable the admin panel and API:
 | --- | --- |
 | `ADMIN_PASSWORD` | Password for the admin login |
 | `SESSION_SECRET` | HMAC signing key for session cookies |
-| `KV_URL` | Upstash Redis REST URL (chapter/page metadata) |
+| `KV_URL` | Upstash Redis REST URL (chapter/page metadata). `KV_REST_API_URL` as created by the Upstash integration is also accepted |
 | `KV_REST_API_TOKEN` | Upstash Redis REST token |
 | `BLOB_READ_WRITE_TOKEN` | Vercel Blob token (page image storage) |
 
