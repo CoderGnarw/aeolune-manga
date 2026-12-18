@@ -501,22 +501,29 @@ html.early-theme .reveal.is-visible {
    -------------------------------------------------------------------------- */
 .page-landing {
   overflow-x: hidden;
-  --peek-img: url("/assets/img/manga/en/page-01.jpg");
-}
-
-.page-landing--de {
-  --peek-img: url("/assets/img/manga/de/page-01.jpg");
 }
 
 .landing-bg {
   position: fixed;
   inset: 0;
   z-index: 0;
+  background-color: var(--bg0);
+  background-image: var(--texture);
+  background-attachment: fixed;
+  pointer-events: none;
+}
+
+/* Lighter bronze half as a triangle so the split runs exactly from the
+   bottom-left corner to the top-right corner, on any viewport ratio. */
+.landing-bg::before {
+  content: "";
+  position: absolute;
+  inset: 0;
   background-image:
     var(--texture),
-    linear-gradient(107deg, #1b140c 0%, #1b140c 45%, #100c08 50%, #0a0806 56%, #0a0806 100%);
+    linear-gradient(160deg, #211811 0%, #1a130b 60%, #171009 100%);
   background-attachment: fixed, fixed;
-  pointer-events: none;
+  clip-path: polygon(0 0, 100% 0, 0 100%);
 }
 
 .landing-bg::after {
@@ -540,8 +547,8 @@ html.early-theme .reveal.is-visible {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  gap: clamp(24px, 4vh, 48px);
+  justify-content: center;
+  gap: clamp(26px, 4.5vh, 54px);
   padding: clamp(76px, 10vh, 110px) clamp(20px, 6vw, 84px) clamp(32px, 6vh, 64px);
 }
 
@@ -577,6 +584,8 @@ html.early-theme .reveal.is-visible {
 
 .doors {
   width: 100%;
+  max-width: 880px;
+  margin-inline: auto;
   display: flex;
   flex-direction: column;
   gap: clamp(22px, 4vh, 40px);
@@ -586,24 +595,26 @@ html.early-theme .reveal.is-visible {
   position: relative;
   display: flex;
   align-items: center;
-  width: min(440px, 88vw);
-  min-height: 128px;
-  padding: 24px 30px;
+  width: min(460px, 88vw);
+  min-height: 124px;
+  padding: 22px 44px;
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: 999px;
   background: linear-gradient(135deg, rgba(28, 21, 13, 0.82), rgba(16, 12, 8, 0.66));
   color: var(--text);
   text-decoration: none;
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.42);
-  transition: border-color 0.35s ease, box-shadow 0.35s ease, transform 0.35s ease;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.42), 0 0 0 0 rgba(201, 153, 74, 0);
+  transition: border-color 0.45s ease, box-shadow 0.55s ease,
+    transform 0.45s cubic-bezier(0.2, 0.7, 0.3, 1);
 }
 
-.door:hover {
+.door:hover,
+.door:focus-visible {
   text-decoration: none;
   border-color: rgba(201, 153, 74, 0.55);
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.42), 0 0 30px rgba(201, 153, 74, 0.22);
-  transform: translateY(-3px);
+  box-shadow: 0 24px 52px rgba(0, 0, 0, 0.48), 0 0 34px 5px rgba(201, 153, 74, 0.3);
+  transform: translateY(-3px) scale(1.045);
 }
 
 .door--de {
@@ -614,24 +625,55 @@ html.early-theme .reveal.is-visible {
   align-self: flex-end;
 }
 
-/* Manga page peek behind a diagonal stripe mask */
-.door__peek {
+/* Glossy shine that sweeps across the door on hover */
+.door__shine {
   position: absolute;
   inset: 0;
   z-index: 0;
-  background-image: var(--peek-img);
-  background-size: cover;
-  background-position: center 22%;
-  filter: brightness(1.75) saturate(0.9);
-  clip-path: polygon(0% 108%, 108% -8%, 108% -8%, 0% 108%);
-  transition: clip-path 0.6s cubic-bezier(0.65, 0.05, 0.36, 1);
+  overflow: hidden;
+  border-radius: inherit;
   pointer-events: none;
 }
 
-.door:hover .door__peek,
-.door:focus-visible .door__peek,
-.door.is-peeking .door__peek {
-  clip-path: polygon(0% 108%, 108% -8%, 108% 64%, 0% 180%);
+.door__shine::after {
+  content: "";
+  position: absolute;
+  top: -30%;
+  bottom: -30%;
+  left: 0;
+  width: 42%;
+  background: linear-gradient(
+    100deg,
+    rgba(201, 153, 74, 0) 0%,
+    rgba(201, 153, 74, 0.1) 34%,
+    rgba(255, 240, 210, 0.3) 50%,
+    rgba(201, 153, 74, 0.1) 66%,
+    rgba(201, 153, 74, 0) 100%
+  );
+  transform: translateX(-130%) skewX(-18deg);
+  opacity: 0;
+}
+
+.door:hover .door__shine::after,
+.door:focus-visible .door__shine::after {
+  animation: door-shine 0.95s cubic-bezier(0.4, 0.1, 0.3, 1) forwards;
+}
+
+@keyframes door-shine {
+  0% {
+    transform: translateX(-130%) skewX(-18deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(360%) skewX(-18deg);
+    opacity: 0;
+  }
 }
 
 .door__body {
@@ -736,10 +778,12 @@ html.early-theme .reveal.is-visible {
   background: var(--bg2);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  box-shadow: none;
+  box-shadow: 0 0 0 0 rgba(201, 153, 74, 0);
   color: var(--text);
   text-decoration: none;
-  transition: border-color 0.3s ease, box-shadow 0.35s ease, transform 0.3s ease;
+  transition: border-color 0.45s ease, box-shadow 0.6s ease,
+    transform 0.45s cubic-bezier(0.2, 0.7, 0.3, 1),
+    background-color 0.45s ease;
 }
 
 .chapter-card::before {
@@ -783,8 +827,9 @@ html.early-theme .reveal.is-visible {
 .chapter-card--live:hover,
 .chapter-card--live:focus-visible {
   border-color: rgba(201, 153, 74, 0.65);
+  background-color: var(--bg3);
   box-shadow: 0 0 26px 6px var(--accent-glow);
-  transform: translateY(-3px);
+  transform: translateY(-3px) scale(1.05);
   text-decoration: none;
 }
 
@@ -1321,7 +1366,8 @@ body.reader-open {
     transform: none;
   }
 
-  .door__peek {
-    transition: none;
+  .door:hover .door__shine::after,
+  .door:focus-visible .door__shine::after {
+    animation: none;
   }
 }

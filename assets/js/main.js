@@ -124,47 +124,6 @@
   }
 
   /* ------------------------------------------------------------------------
-     Welcome page door cards: reveal the manga page peek on hover/focus/tap.
-     ------------------------------------------------------------------------ */
-  function initDoors() {
-    var doors = document.querySelectorAll(".door");
-    if (!doors.length) return;
-
-    var coarse =
-      window.matchMedia && window.matchMedia("(hover: none)").matches;
-
-    Array.prototype.forEach.call(doors, function (door) {
-      door.addEventListener("pointerenter", function () {
-        door.classList.add("is-peeking");
-      });
-      door.addEventListener("pointerleave", function () {
-        if (door.dataset.pinned !== "1") door.classList.remove("is-peeking");
-      });
-      door.addEventListener("focus", function () {
-        door.classList.add("is-peeking");
-      });
-      door.addEventListener("blur", function () {
-        if (door.dataset.pinned !== "1") door.classList.remove("is-peeking");
-      });
-
-      // Touch devices: first tap peeks, second tap follows the link.
-      if (coarse) {
-        door.addEventListener(
-          "click",
-          function (e) {
-            if (door.dataset.pinned !== "1") {
-              e.preventDefault();
-              door.dataset.pinned = "1";
-              door.classList.add("is-peeking");
-            }
-          },
-          false
-        );
-      }
-    });
-  }
-
-  /* ------------------------------------------------------------------------
      Manga reader overlay
      ------------------------------------------------------------------------ */
   function initReader() {
@@ -570,7 +529,6 @@
     initNav();
     initReveal();
     initLangSwitch();
-    initDoors();
     initReader();
     initYear();
     initTileImages();
