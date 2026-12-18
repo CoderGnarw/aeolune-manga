@@ -576,6 +576,7 @@
       var existing = (chapter.pages || []).length;
       var done = 0;
       var failed = 0;
+      var firstError = "";
 
       el.uploadStatus.className = "upload-status is-working";
       setError(el.pagesError, "");
@@ -587,12 +588,22 @@
         chain = chain.then(function () {
           el.uploadStatus.textContent =
             "Uploading " + (i + 1) + " of " + files.length + ": " + file.name;
-          return uploadPage(chapter, file, existing + i + 1)
+          return uploadPage(chapter, file, existing + i + 1, function (part) {
+            el.uploadStatus.textContent =
+              "Uploading " +
+              (i + 1) +
+              " of " +
+              files.length +
+              ": " +
+              file.name +
+              part;
+          })
             .then(function () {
               done++;
             })
-            .catch(function () {
+            .catch(function (err) {
               failed++;
+              if (!firstError && err && err.message) firstError = err.message;
             });
         });
       });
@@ -603,23 +614,84 @@
         el.uploadStatus.className =
           "upload-status" + (failed ? " is-error" : "");
         el.uploadStatus.textContent = failed
-          ? "Uploaded " + done + " of " + files.length + " pages (" + failed + " failed)."
+          ? "Uploaded " + done + " of " + files.length + " pages (" + failed + " failed)." +
+            (firstError ? " " + firstError : "")
           : "Uploaded " + done + " pages.";
         return refreshCurrentChapter();
       });
     });
   }
 
-  function uploadPage(chapter, file, order) {
+  // Vercel rejects request bodies over ~4.5 MB, so anything bigger is
+  // sliced into 4 MB chunks and reassembled server-side. The original
+  // file bytes are sent unchanged - no client-side recompression.
+  var CHUNK_SIZE = 4 * 1024 * 1024;
+  var MAX_UPLOAD_BYTES = 30 * 1024 * 1024;
+
+  function makeUploadId() {
+    if (window.crypto && window.crypto.randomUUID) {
+      try {
+        return window.crypto.randomUUID();
+      } catch (e) {
+        /* fall through */
+      }
+    }
+    return (
+      "up-" +
+      Date.now().toString(36) +
+      "-" +
+      Math.random().toString(36).slice(2, 12)
+    );
+  }
+
+  function uploadPage(chapter, file, order, progress) {
+    if (file.size > MAX_UPLOAD_BYTES) {
+      return Promise.reject(
+        new Error(file.name + " is larger than the 30 MB limit.")
+      );
+    }
+    var total = Math.max(1, Math.ceil(file.size / CHUNK_SIZE));
+    var uploadId = total > 1 ? makeUploadId() : "";
+    var chain = Promise.resolve();
+    for (var i = 0; i < total; i++) {
+      chain = chain.then(
+        (function (index) {
+          return function () {
+            var body =
+              total === 1
+                ? file
+                : file.slice(
+                    index * CHUNK_SIZE,
+                    Math.min(file.size, (index + 1) * CHUNK_SIZE),
+                    file.type || "image/png"
+                  );
+            if (progress && total > 1) {
+              progress(" (part " + (index + 1) + "/" + total + ")");
+            }
+            return postUpload(chapter, body, file, order, uploadId, index, total);
+          };
+        })(i)
+      );
+    }
+    return chain;
+  }
+
+  function postUpload(chapter, body, file, order, uploadId, index, total) {
+    var headers = {
+      "Content-Type": file.type || "image/png",
+      "X-Chapter-Id": chapter.id,
+      "X-Filename": file.name,
+      "X-Page-Order": String(order)
+    };
+    if (uploadId) {
+      headers["X-Upload-Id"] = uploadId;
+      headers["X-Chunk-Index"] = String(index);
+      headers["X-Chunk-Total"] = String(total);
+    }
     return fetch("/api/admin/upload", {
       method: "POST",
-      headers: {
-        "Content-Type": file.type || "image/png",
-        "X-Chapter-Id": chapter.id,
-        "X-Filename": file.name,
-        "X-Page-Order": String(order)
-      },
-      body: file
+      headers: headers,
+      body: body
     }).then(function (res) {
       return res.json().catch(function () {
         return {};

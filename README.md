@@ -81,7 +81,7 @@ The public pages fetch `/api/chapters` on load (the API is `no-store`, so result
 
 No artwork ships with the repository - the pages you see are generated placeholders. Real pages can be added in two ways:
 
-1. **Admin panel:** upload PNGs at `/admin/`. They are converted to JPG + WebP, stored in Vercel Blob, and listed per chapter.
+1. **Admin panel:** upload PNGs at `/admin/`. They are converted to JPG + WebP, stored in Vercel Blob, and listed per chapter. Files up to 30 MB each are supported: anything over Vercel's ~4.5 MB per-request cap is sent in 4 MB chunks and reassembled server-side through temporary blobs, so the original bytes arrive unchanged (no client-side recompression).
 2. **Manually:** drop image files into
    - `assets/img/manga/en/` - English pages (`page-01.jpg`, `page-02.jpg`, ...)
    - `assets/img/manga/de/` - German pages (`page-01.jpg`, `page-02.jpg`, ...)
