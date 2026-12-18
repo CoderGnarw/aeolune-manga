@@ -288,6 +288,13 @@ textarea {
   border-radius: var(--radius);
 }
 
+/* The hidden attribute must always win over component display rules
+   (e.g. .admin-login is display:flex, which would otherwise keep the
+   login card visible after a successful session check). */
+[hidden] {
+  display: none !important;
+}
+
 /* --------------------------------------------------------------------------
    Login view
    -------------------------------------------------------------------------- */

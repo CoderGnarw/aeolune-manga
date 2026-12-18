@@ -186,7 +186,8 @@
         if (!state.kvReady) {
           setError(
             el.editorError,
-            "Storage is not configured (KV_URL / KV_REST_API_TOKEN). Changes cannot be saved yet."
+            data.kvError ||
+              "Storage is not configured. Set KV_REST_API_URL (https://...upstash.io) and KV_REST_API_TOKEN."
           );
         }
         return state.chapters;

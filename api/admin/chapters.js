@@ -8,6 +8,7 @@ const {
   saveChapters,
   newId,
   kvConfigured,
+  kvConfigProblem,
   methodNotAllowed
 } = require("../../lib/vutils");
 
@@ -31,6 +32,7 @@ module.exports = async function handler(req, res) {
       return json(res, 200, {
         ok: true,
         kv: kvConfigured(),
+        kvError: kvConfigProblem(),
         chapters: chapters
       });
     }

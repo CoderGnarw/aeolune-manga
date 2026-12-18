@@ -162,6 +162,11 @@ button {
   margin-inline: auto;
 }
 
+/* The hidden attribute must always win over component display rules. */
+[hidden] {
+  display: none !important;
+}
+
 .mono {
   font-family: var(--font-mono);
 }
